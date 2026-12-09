@@ -8,7 +8,8 @@ use crate::{
     Phase, VoiceState, cancel_dictation_from_window, close_settings_from_window,
     dismiss_overlay_from_window, finish_dictation_from_window, select_language_from_settings,
     select_model_from_settings, select_rewrite_language_from_ui, select_rewrite_model_from_ui,
-    toggle_auto_paste_from_ui, toggle_autostart_from_ui, toggle_gpu_from_ui,
+    toggle_auto_paste_from_ui, toggle_auto_update_from_ui, toggle_autostart_from_ui,
+    toggle_gpu_from_ui,
     toggle_pause_dictation, toggle_personal_rewrite_from_ui, toggle_settings_popover,
 };
 use gpui_kit::prelude::FluentBuilder;
@@ -1348,6 +1349,15 @@ pub fn render_settings_popover(cx: &mut App) -> AnyElement {
                 |_, _, cx| {
                     cx.stop_propagation();
                     toggle_gpu_from_ui(cx);
+                },
+            ),
+        )
+        .child(
+            toggle_chip("tog-update", "Auto-Update", cfg.auto_update).on_mouse_down(
+                MouseButton::Left,
+                |_, _, cx| {
+                    cx.stop_propagation();
+                    toggle_auto_update_from_ui(cx);
                 },
             ),
         );

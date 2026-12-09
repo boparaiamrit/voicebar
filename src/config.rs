@@ -390,6 +390,12 @@ pub struct AppConfig {
     pub rewrite_profile: Option<RewriteProfile>,
     #[serde(default)]
     pub legacy_rewrite: bool,
+    #[serde(default = "default_auto_update")]
+    pub auto_update: bool,
+}
+
+fn default_auto_update() -> bool {
+    true
 }
 
 fn default_lang() -> String {
@@ -417,6 +423,7 @@ impl Default for AppConfig {
             rewrite_language: String::new(),
             rewrite_profile: None,
             legacy_rewrite: false,
+            auto_update: true,
         }
     }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "voicebar"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 description = "Fast, native local GPU voice dictation for Windows, macOS and Linux — always-on-top floating pill with NVIDIA Nemotron and Parakeet streaming."
 license = "MIT"
@@ -26,6 +26,7 @@ tempfile = "3"
 zstd = "0.11"
 hound = "3.5"
 prost = "0.14"
+sha2 = "0.10"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 parakeet-rs = { version = "0.4.4", default-features = false, features = ["metal"] }
@@ -36,6 +37,7 @@ parakeet-rs = { version = "0.4.4", default-features = false, features = ["vulkan
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_System_SystemInformation",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

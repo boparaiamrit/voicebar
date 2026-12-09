@@ -6,7 +6,7 @@
 ; Uninstalling removes voicebar.exe and shortcuts while keeping downloaded models in %LOCALAPPDATA%\voicebar\models.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.4.0"
 #endif
 #ifndef OutputName
   #define OutputName "voicebar-setup"
@@ -62,8 +62,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\voicebar.exe"; Description: "Launch Voicebar in the system tray"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\voicebar.exe"; Flags: nowait; Check: ShouldRelaunch
 
 [Code]
+// Automatic updates run this installer with /VERYSILENT /RELAUNCH=1 so the app comes back in the tray.
+function ShouldRelaunch(): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;

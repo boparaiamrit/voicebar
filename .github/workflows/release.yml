@@ -74,6 +74,9 @@ jobs:
           & $iscc /Q "/DAppVersion=$ver" "/DOutputName=voicebar-$v-${{ matrix.name }}-setup" packaging\windows\voicebar.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Copy-Item "dist\voicebar-$v-${{ matrix.name }}-setup.exe" .
+          $exe = Get-Item "voicebar-*-setup.exe" | Select-Object -First 1
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$($exe.Name).sha256" -Value "$hash  $($exe.Name)" -NoNewline
 
       - name: Installer test (Windows)
         if: runner.os == 'Windows'
@@ -185,6 +188,7 @@ jobs:
             voicebar-*.dmg
             voicebar-*.tar.gz
             voicebar-*-setup.exe
+            voicebar-*-setup.exe.sha256
             voicebar-*.deb
             voicebar-*.rpm
           if-no-files-found: error
@@ -199,6 +203,7 @@ jobs:
             voicebar-*.dmg
             voicebar-*.tar.gz
             voicebar-*-setup.exe
+            voicebar-*-setup.exe.sha256
             voicebar-*.deb
             voicebar-*.rpm
           generate_release_notes: true

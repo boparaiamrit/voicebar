@@ -26,6 +26,7 @@ pub enum TrayAction {
     ToggleAutostart,
     ToggleGpu,
     OpenModelsFolder,
+    UpdateClicked,
     Quit,
 }
 
@@ -60,6 +61,8 @@ pub struct Tray {
     autostart: CheckMenuItem,
     use_gpu: CheckMenuItem,
     open_models: MenuId,
+    update_item: MenuItem,
+    last_update_label: String,
     quit: MenuId,
 }
 
@@ -187,6 +190,7 @@ impl Tray {
             CheckMenuItem::new("Start at Sign-In (Preload GPU)", true, autostart_on, None);
         let use_gpu = CheckMenuItem::new(gpu_label, true, cfg.use_gpu, None);
         let open_models = MenuItem::new("Open Models Folder", true, None);
+        let update_item = MenuItem::new("Check for Updates", true, None);
         let quit = MenuItem::new("Quit Voicebar", true, None);
 
         let _ = menu.append_items(&[
@@ -204,6 +208,7 @@ impl Tray {
             &use_gpu,
             &PredefinedMenuItem::separator(),
             &open_models,
+            &update_item,
             &PredefinedMenuItem::separator(),
             &quit,
         ]);
@@ -233,6 +238,8 @@ impl Tray {
             autostart,
             use_gpu,
             open_models: open_models.id().clone(),
+            update_item,
+            last_update_label: "Check for Updates".to_string(),
             quit: quit.id().clone(),
         })
     }
@@ -258,6 +265,13 @@ impl Tray {
             self.last_mood = Some(mood);
         }
         let _ = self.icon.set_tooltip(Some(tip));
+    }
+
+    pub fn sync_update(&mut self, label: &str) {
+        if self.last_update_label != label {
+            self.update_item.set_text(label);
+            self.last_update_label = label.to_string();
+        }
     }
 
     pub fn poll(&self) -> Vec<TrayAction> {
@@ -303,6 +317,8 @@ impl Tray {
                 out.push(TrayAction::ToggleGpu);
             } else if id == self.open_models {
                 out.push(TrayAction::OpenModelsFolder);
+            } else if id == *self.update_item.id() {
+                out.push(TrayAction::UpdateClicked);
             } else if id == self.quit {
                 out.push(TrayAction::Quit);
             }

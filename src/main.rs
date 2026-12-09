@@ -20,6 +20,7 @@ mod personalization;
 mod profile_setup;
 mod rewrite;
 mod tray;
+mod updater;
 
 extern crate gpui_kit as gpui;
 
@@ -470,6 +471,14 @@ pub fn toggle_auto_paste_from_ui(cx: &mut App) {
     cx.refresh_windows();
 }
 
+pub fn toggle_auto_update_from_ui(cx: &mut App) {
+    let st = cx.global_mut::<VoiceState>();
+    st.config.auto_update = !st.config.auto_update;
+    st.config.save();
+    updater::set_enabled(st.config.auto_update);
+    cx.refresh_windows();
+}
+
 pub fn toggle_personal_rewrite_from_ui(cx: &mut App) {
     let turning_off = {
         let st = cx.global_mut::<VoiceState>();
@@ -891,6 +900,7 @@ fn handle_tray_action(cx: &mut App, action: tray::TrayAction) {
         }
         SelectLanguage(lang) => select_language_from_settings(cx, &lang),
         OpenModelsFolder => open_folder(&models_root()),
+        UpdateClicked => updater::on_update_clicked(),
         Quit => {
             rewrite::shutdown();
             let _ = cx
@@ -956,6 +966,32 @@ fn start_loop(cx: &mut App) {
 
                 active_overlay = cx.global::<OverlayWindow>().0.is_some()
                     || cx.global::<SettingsWindow>().0.is_some();
+
+                // Automatic updates (checked ~every 2 s): tray label + silent install when idle.
+                if cx.global::<VoiceState>().tick % 25 == 0 {
+                    let label = updater::tray_label();
+                    if let Some(tray) = cx.global_mut::<TrayGlobal>().0.as_mut() {
+                        tray.sync_update(&label);
+                    }
+                    let (busy, auto, autostart) = {
+                        let st = cx.global::<VoiceState>();
+                        (
+                            !matches!(st.phase, Phase::Idle | Phase::Copied { .. } | Phase::Error(_))
+                                || st.is_rewriting(),
+                            st.config.auto_update,
+                            st.autostart,
+                        )
+                    };
+                    if let Some(_v) = updater::maybe_install(busy, auto, autostart) {
+                        rewrite::shutdown();
+                        let _ = cx
+                            .global::<EngineGlobal>()
+                            .0
+                            .tx
+                            .send(EngineCommand::Shutdown);
+                        cx.quit();
+                    }
+                }
             });
 
             let sleep_ms = if active_overlay { 33 } else { 80 };
@@ -1237,6 +1273,7 @@ fn main() {
 
     let show_on_start = cli.show_on_start;
     let autostart = is_autostart_enabled();
+    updater::start(cfg.auto_update, config::app_dir());
     let initial_backend = if cfg.use_gpu {
         engine::GPU_BACKEND_LABEL.to_string()
     } else {
